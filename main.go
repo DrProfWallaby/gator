@@ -26,6 +26,7 @@ func main() {
 	cmds.handlers = map[string]func(*state, command) error{}
 	cmds.register("login", handlerLogin)
 	cmds.register("register", handlerRegister)
+	cmds.register("reset", handlerReset)
 	
 	input := os.Args
 	if len(input) < 2 {
@@ -33,11 +34,11 @@ func main() {
 		os.Exit(1)
 	}
 	args := input[1:]
-	login := command{
+	cmd := command{
 		name: 	   args[0],
 		arguments: args[1:],
 	}
-	err = cmds.run(&s, login)
+	err = cmds.run(&s, cmd)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
