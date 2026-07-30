@@ -70,6 +70,21 @@ func handlerReset(s *state, cmd command) error {
 	return nil
 }
 
+func handlerUsers(s *state, cmd command) error {
+	users, err := s.db.GetUsers(context.Background())
+	if err != nil {
+		return err
+	}
+	for _, user := range users {
+		if user.Name == s.config.CurrentUserName {
+			fmt.Printf("* %v (current)\n", user.Name)
+		}else{
+			fmt.Printf("* %v\n", user.Name)
+		}
+	}
+	return nil
+}
+
 func (c *commands) run(s *state, cmd command) error {
 	handler, ok := c.handlers[cmd.name]
 	if !ok {
