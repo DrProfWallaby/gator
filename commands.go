@@ -1,11 +1,17 @@
 package main
 import (
+	"os"
 	"fmt"
+	"time"
 	"errors"
+	"context"
 	"github.com/drprofwallaby/gator/internal/config"
+	"github.com/drprofwallaby/gator/internal/database"
+	"github.com/google/uuid"
 )
 
 type state struct{
+	db *database.Queries
 	config *config.Config
 }
 
@@ -22,11 +28,36 @@ func handlerLogin(s *state, cmd command) error {
 	if len(cmd.arguments) <= 0 {
 		return errors.New("No username provided.")
 	}
-	err := s.config.SetUser(cmd.arguments[0])
+	u, err := s.db.GetUser(context.Background(), cmd.arguments[0])
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	err = s.config.SetUser(u.Name)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("User set to: %v\n", cmd.arguments[0])
+	return nil
+}
+
+func handlerRegister(s *state, cmd command) error {
+	if len(cmd.arguments) <= 0 {
+		return errors.New("No username provided.")
+	}
+	args := database.CreateUserParams{
+		ID:		   uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name: 	   cmd.arguments[0],
+	}
+	u, err:= s.db.CreateUser(context.Background(), args)
+	if err != nil {
+		fmt.Println(err)
+		os.Exit(1)
+	}
+	s.config.SetUser(u.Name)
+	fmt.Printf("User '%v' created:\nID: %v\nCreated At:%v\nUpdated At:%v\n", u.Name, u.ID, u.CreatedAt, u.UpdatedAt)
 	return nil
 }
 

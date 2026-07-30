@@ -1,9 +1,13 @@
 package main
 
+import _ "github.com/lib/pq"
+
 import (
 	"fmt"
 	"os"
+	"database/sql"
 	"github.com/drprofwallaby/gator/internal/config"
+	"github.com/drprofwallaby/gator/internal/database"
 )
 
 func main() {
@@ -14,9 +18,15 @@ func main() {
 		fmt.Println(err)
 		os.Exit(1)
 	}
+
+	db, err := sql.Open("postgres", s.config.DBUrl)
+	s.db = database.New(db)
+
 	cmds := commands{}
 	cmds.handlers = map[string]func(*state, command) error{}
 	cmds.register("login", handlerLogin)
+	cmds.register("register", handlerRegister)
+	
 	input := os.Args
 	if len(input) < 2 {
 		fmt.Println("Error: no arguments provided.")
