@@ -100,6 +100,38 @@ func handlerAgg(s *state, cmd command) error {
 	return nil
 }
 
+func handlerAddFeed(s *state, cmd command) error {
+	if len(cmd.arguments) < 2 {
+		return errors.New("Please provide the name and the URL of the feed you want to add (in that order)")
+	}
+	
+	u, err := s.db.GetUser(context.Background(), s.config.CurrentUserName)
+	if err != nil {
+		return err
+	}
+
+	args := database.CreateFeedParams{
+		ID:		   uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Name: 	   cmd.arguments[0],
+		Url:	   cmd.arguments[1],
+		UserID:	   u.ID,
+	}
+	f, err := s.db.CreateFeed(context.Background(), args)
+	if err != nil {
+		return err
+	}
+	fmt.Printf(`ID: %v
+	Created at: %v
+	Updated at: %v
+	Name: %s
+	URL: %s
+	User ID: %v
+	`, f.ID, f.CreatedAt, f.UpdatedAt, f.Name, f.Url, f.UserID)
+	return nil
+}
+
 func (c *commands) run(s *state, cmd command) error {
 	handler, ok := c.handlers[cmd.name]
 	if !ok {
