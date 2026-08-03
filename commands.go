@@ -132,6 +132,17 @@ func handlerAddFeed(s *state, cmd command) error {
 	return nil
 }
 
+func handlerFeeds (s *state, cmd command) error {
+	feedRows, err := s.db.GetFeeds(context.Background())
+	if err != nil {
+		return err
+	}
+	for i, row := range feedRows {
+		fmt.Printf("%d. %v\n  URL: %v\n  Added by: %v\n", i + 1, row.Name, row.Url, row.Name_2)
+	}
+	return nil
+}
+
 func (c *commands) run(s *state, cmd command) error {
 	handler, ok := c.handlers[cmd.name]
 	if !ok {
