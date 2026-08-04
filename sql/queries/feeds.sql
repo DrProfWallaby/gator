@@ -16,3 +16,6 @@ FROM feeds
 INNER JOIN users
     ON users.id = user_id;
 
+-- name: GetFeed :one
+SELECT * FROM feeds
+WHERE url = $1;
