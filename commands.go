@@ -185,6 +185,25 @@ func handlerFollowing(s *state, cmd command, user database.User) error {
 	return nil
 }
 
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.arguments) <= 0 {
+		return errors.New("What are you trying to unfollow?")
+	}
+	f, err := s.db.GetFeed(context.Background(), cmd.arguments[0])
+	if err != nil {
+		return err
+	}
+	args := database.DeleteFeedFollowParams{
+		UserID: user.ID,
+		FeedID: f.ID,
+	}
+	err = s.db.DeleteFeedFollow(context.Background(), args)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (c *commands) run(s *state, cmd command) error {
 	handler, ok := c.handlers[cmd.name]
 	if !ok {
