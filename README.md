@@ -48,7 +48,7 @@ You will need a config file in your home directory. I named mine *.gatorconfig.j
 
 If you made your username or password something other than postgres you will have to reflect those changes here.
 
-Once all of that is done you should be able to just type "gator <command> <argument(s)>". Speaking of commands...
+Once all of that is done you should be able to just type `gator <command> <argument(s)>`. Speaking of commands...
 
 # Usage
 ## Commands
