@@ -1,4 +1,5 @@
 package main
+
 import (
 	"os"
 	"fmt"
@@ -100,14 +101,9 @@ func handlerAgg(s *state, cmd command) error {
 	return nil
 }
 
-func handlerAddFeed(s *state, cmd command) error {
+func handlerAddFeed(s *state, cmd command, user database.User) error {
 	if len(cmd.arguments) < 2 {
 		return errors.New("Please provide the name and the URL of the feed you want to add (in that order)")
-	}
-	
-	u, err := s.db.GetUser(context.Background(), s.config.CurrentUserName)
-	if err != nil {
-		return err
 	}
 
 	args := database.CreateFeedParams{
@@ -116,7 +112,7 @@ func handlerAddFeed(s *state, cmd command) error {
 		UpdatedAt: time.Now(),
 		Name: 	   cmd.arguments[0],
 		Url:	   cmd.arguments[1],
-		UserID:	   u.ID,
+		UserID:	   user.ID,
 	}
 	f, err := s.db.CreateFeed(context.Background(), args)
 	if err != nil {
@@ -126,7 +122,7 @@ func handlerAddFeed(s *state, cmd command) error {
 		ID: 	   uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    u.ID,
+		UserID:    user.ID,
 		FeedID:    f.ID,
 	}
 	_, err = s.db.CreateFeedFollow(context.Background(), fFArgs)
@@ -154,13 +150,9 @@ func handlerFeeds(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.arguments) <= 0 {
 		return errors.New("Please provide the URL of the feed you want to follow.")
-	}
-	u, err := s.db.GetUser(context.Background(), s.config.CurrentUserName)
-	if err != nil {
-		return err
 	}
 	f, err := s.db.GetFeed(context.Background(), cmd.arguments[0])
 	if err != nil {
@@ -170,7 +162,7 @@ func handlerFollow(s *state, cmd command) error {
 		ID: 	   uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
-		UserID:    u.ID,
+		UserID:    user.ID,
 		FeedID:    f.ID,
 	}
 	followRow, err := s.db.CreateFeedFollow(context.Background(), args)
@@ -181,16 +173,12 @@ func handlerFollow(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollowing(s *state, cmd command) error {
-	u, err := s.db.GetUser(context.Background(), s.config.CurrentUserName)
+func handlerFollowing(s *state, cmd command, user database.User) error {
+	follows, err := s.db.GetFeedFollowsForUser(context.Background(), user.ID)
 	if err != nil {
 		return err
 	}
-	follows, err := s.db.GetFeedFollowsForUser(context.Background(), u.ID)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("%v is following:\n", u.Name)
+	fmt.Printf("%v is following:\n", user.Name)
 	for _, feed := range follows {
 		fmt.Printf("  - %v\n", feed.FeedName)
 	}
