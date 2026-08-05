@@ -53,47 +53,47 @@ Once all of that is done you should be able to just type "gator <command> <argum
 # Usage
 ## Commands
 ### Login
-**Usage:** gator login <username>
+**Usage:** `gator login <username>`
 
 Changes the current user to the username provided.
 ### Register
-**Usage:** gator register <username>
+**Usage:** `gator register <username>`
 
 Adds the provided username as a user that can login.
 ### Reset
 # **WARNING: Run at your own risk!**
-**Usage:** gator reset
+**Usage:** `gator reset`
 
 Resets all databases. It does not double check. Probably best to just not run this one.
 ### Users
-**Usage:** gator users
+**Usage:** `gator users`
 
 Shows all users.
 ### Agg
-**Usage:** gator agg <duration>
+**Usage:** `gator agg <duration>`
 
 Gator will check all the feeds in the database for new posts.
 ### AddFeed
-**Usage:** gator addfeed <name> <url>
+**Usage:** `gator addfeed <name> <url>`
 
 Adds an RSS feed to the database.
 ### Feeds
-**Usage:** gator feeds
+**Usage:** `gator feeds`
 
 Shows all feeds in the database.
 ### Follow
-**Usage:** gator follow <url>
+**Usage:** `gator follow <url>`
 
 The current user will now get posts from the provided url.
 ### Following
-**Usage:** gator following
+**Usage:** `gator following`
 
 Shows all feeds the current user is following.
 ### Unfollow
-**Usage:** gator unfollow <url>
+**Usage:** `gator unfollow <url>`
 
 The current user will no longer get posts from the provided url.
 ### Browse
-**Usage:** gator browse <limit>
+**Usage:** `gator browse <limit>`
 
 Prints the title, link and description of all posts (sorted by most recent) in the CLI. Default limit is 2 if none is provided.
