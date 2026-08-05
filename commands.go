@@ -6,24 +6,9 @@ import (
 	"time"
 	"errors"
 	"context"
-	"github.com/drprofwallaby/gator/internal/config"
 	"github.com/drprofwallaby/gator/internal/database"
 	"github.com/google/uuid"
 )
-
-type state struct{
-	db *database.Queries
-	config *config.Config
-}
-
-type command struct{
-	name 	  string
-	arguments []string
-}
-
-type commands struct{
-	handlers map[string]func(*state, command) error
-}
 
 func handlerLogin(s *state, cmd command) error {
 	if len(cmd.arguments) <= 0 {
@@ -87,16 +72,17 @@ func handlerUsers(s *state, cmd command) error {
 }
 
 func handlerAgg(s *state, cmd command) error {
-	feed, err := fetchFeed(context.Background(), "https://www.wagslane.dev/index.xml")
+	if len(cmd.arguments) <= 0 {
+		return errors.New("Please specify how often you would like to check for new posts. (For example 'agg 1s', 'agg 1m', or 'agg 1h')")
+	}
+	timeBetweenReqs, err := time.ParseDuration(cmd.arguments[0])
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Title: %v\nLink: %v\nDescription: %v\nItems:\n", feed.Channel.Title, feed.Channel.Link, feed.Channel.Description)
-	for _, item := range feed.Channel.Item {
-		fmt.Printf("Title: %v\n", item.Title)
-		fmt.Printf("Link: %v\n", item.Link)
-		fmt.Printf("Description: %v\n", item.Description)
-		fmt.Printf("PubDate: %v\n", item.PubDate)
+	ticker := time.NewTicker(timeBetweenReqs)
+	fmt.Printf("Collecting feeds every %s...\n", timeBetweenReqs)
+	for ; ; <-ticker.C {
+		scrapeFeeds(s)
 	}
 	return nil
 }
@@ -202,16 +188,4 @@ func handlerUnfollow(s *state, cmd command, user database.User) error {
 		return err
 	}
 	return nil
-}
-
-func (c *commands) run(s *state, cmd command) error {
-	handler, ok := c.handlers[cmd.name]
-	if !ok {
-		return errors.New("Command not found.")
-	}
-	return handler(s, cmd)
-}
-
-func (c *commands) register(name string, f func(*state, command) error) {
-	c.handlers[name] = f
 }
