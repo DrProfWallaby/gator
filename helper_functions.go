@@ -1,11 +1,15 @@
 package main
 
 import (
-	"fmt"
+	"log"
+	"time"
 	"errors"
 	"context"
+	"strings"
+	"database/sql"
 	"github.com/drprofwallaby/gator/internal/config"
 	"github.com/drprofwallaby/gator/internal/database"
+	"github.com/google/uuid"
 )
 
 type state struct{
@@ -33,10 +37,13 @@ func middlewareLoggedIn(handler func(s *state, cmd command, user database.User) 
 }
 
 func scrapeFeeds(s *state) error {
+	log.Println("scrapeFeeds started...")
 	f, err := s.db.GetNextFeedToFetch(context.Background())
 	if err != nil {
+		log.Println("Error getting next feed:", err)
 		return err
 	}
+	log.Printf("Fetching feed: %s (%s)", f.Name, f.Url)
 	err = s.db.MarkFeedFetched(context.Background(), f.ID)
 	if err != nil {
 		return err
@@ -46,7 +53,45 @@ func scrapeFeeds(s *state) error {
 		return err
 	}
 	for _, item := range rssFeed.Channel.Item {
-		fmt.Println(item.Title)
+		iDescription := sql.NullString{}
+		iPubDate := sql.NullTime{}
+
+		if item.Description != "" {
+			iDescription = sql.NullString{
+				String: item.Description,
+				Valid: true,
+			}
+		}
+		pubDate, err := time.Parse(time.RFC1123Z, item.PubDate)
+		if err != nil {
+			pubDate, err = time.Parse(time.RFC1123, item.PubDate)
+		}
+		
+		if err == nil {
+			iPubDate.Time = pubDate
+			iPubDate.Valid = true
+		} else {
+			iPubDate.Valid = false
+		}
+
+		args := database.CreatePostParams{
+			ID: uuid.New(),
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+			Title: item.Title,
+			Url: item.Link,
+			Description: iDescription,
+			PublishedAt: iPubDate,
+			FeedID: f.ID,
+		}
+		_, err = s.db.CreatePost(context.Background(), args)
+		if err != nil {
+			if strings.Contains(err.Error(), "duplicate key") || strings.Contains(err.Error(), "unique constraint") {
+				continue
+			}
+			log.Printf("Failed to create post: %v", err)
+			continue
+		}
 	}
 	return nil
 }

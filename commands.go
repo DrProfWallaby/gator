@@ -2,8 +2,10 @@ package main
 
 import (
 	"os"
+	"log"
 	"fmt"
 	"time"
+	"strconv"
 	"errors"
 	"context"
 	"github.com/drprofwallaby/gator/internal/database"
@@ -83,6 +85,7 @@ func handlerAgg(s *state, cmd command) error {
 	fmt.Printf("Collecting feeds every %s...\n", timeBetweenReqs)
 	for ; ; <-ticker.C {
 		scrapeFeeds(s)
+		log.Println("Found a feed to fetch!")
 	}
 	return nil
 }
@@ -116,12 +119,11 @@ func handlerAddFeed(s *state, cmd command, user database.User) error {
 		return err
 	}
 	fmt.Printf(`ID: %v
-	Created at: %v
-	Updated at: %v
-	Name: %s
-	URL: %s
-	User ID: %v
-	`, f.ID, f.CreatedAt, f.UpdatedAt, f.Name, f.Url, f.UserID)
+Created at: %v
+Updated at: %v
+Name: %s
+URL: %s
+User ID: %v`, f.ID, f.CreatedAt, f.UpdatedAt, f.Name, f.Url, f.UserID)
 	return nil
 }
 
@@ -186,6 +188,30 @@ func handlerUnfollow(s *state, cmd command, user database.User) error {
 	err = s.db.DeleteFeedFollow(context.Background(), args)
 	if err != nil {
 		return err
+	}
+	return nil
+}
+
+func handlerBrowse(s *state, cmd command, user database.User) error {
+	limit := 2
+	var err error
+	if len(cmd.arguments) >= 1 {
+		var err error
+		limit, err = strconv.Atoi(cmd.arguments[0])
+		if err != nil {
+			limit = 2
+		}
+	}
+	args := database.GetPostsForUserParams{
+		UserID: user.ID,
+		Limit: int32(limit),
+	}
+	posts, err := s.db.GetPostsForUser(context.Background(), args)
+	if err != nil {
+		return err
+	}
+	for _, post := range posts {
+		fmt.Printf("Title: %v\n Link: %v\nDescription:\n  %v\n", post.Title, post.Url, post.Description.String)
 	}
 	return nil
 }
